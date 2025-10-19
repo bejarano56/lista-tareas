@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Lista de Tareas</title>
+  <style>
+    body { 
+      font-family: Arial, sans-serif; 
+      padding: 20px; 
+      max-width: 400px; 
+      margin: auto; 
+    }
+    input, button, select { 
+      padding: 8px; 
+      margin-right: 5px; 
+    }
+    ul { 
+      list-style: none; 
+      padding: 0; 
+      margin-top: 15px;
+    }
+    li { 
+      padding: 6px 10px; 
+      margin-bottom: 5px; 
+      background: #f3f3f3; 
+      border-radius: 5px; 
+      display: flex; 
+      justify-content: space-between; 
+      align-items: center; 
+    }
+    li.completada {
+      text-decoration: line-through;
+      color: gray;
+    }
+  </style>
+</head>
+<body>
+  <h2>📝 Lista de Tareas</h2>
+  
+  <input type="text" id="tareaInput" placeholder="Nueva tarea">
+  <button onclick="agregarTarea()">Agregar</button>
+  
+  <br><br>
+  <label for="filtro">Filtrar:</label>
+  <select id="filtro" onchange="filtrarTareas()">
+    <option value="todas">Todas</option>
+    <option value="completadas">Completadas</option>
+    <option value="pendientes">Pendientes</option>
+  </select>
+
+  <ul id="listaTareas"></ul>
+
+  <script>
+    let tareas = JSON.parse(localStorage.getItem("tareas")) || [];
+
+    let filtroActual = sessionStorage.getItem("filtro") || "todas";
+    document.getElementById("filtro").value = filtroActual;
+
+    function guardarTareas() {
+      localStorage.setItem("tareas", JSON.stringify(tareas));
+    }
+
+    function agregarTarea() {
+      const input = document.getElementById("tareaInput");
+      const texto = input.value.trim();
+
+      if (texto === "") return alert("Escribe una tarea antes de agregar.");
+
+      tareas.push({ texto, completada: false });
+      guardarTareas();
+
+      input.value = "";
+      mostrarTareas();
+    }
+
+    function filtrarTareas() {
+      const select = document.getElementById("filtro");
+      filtroActual = select.value;
+      sessionStorage.setItem("filtro", filtroActual);
+      mostrarTareas();
+    }
+
+    function alternarEstado(index) {
+      tareas[index].completada = !tareas[index].completada;
+      guardarTareas();
+      mostrarTareas();
+    }
+
+    function eliminarTarea(index) {
+      tareas.splice(index, 1);
+      guardarTareas();
+      mostrarTareas();
+    }
+
+    function mostrarTareas() {
+      const lista = document.getElementById("listaTareas");
+      lista.innerHTML = "";
+
+      let tareasFiltradas = tareas;
+      if (filtroActual === "completadas") {
+        tareasFiltradas = tareas.filter(t => t.completada);
+      } else if (filtroActual === "pendientes") {
+        tareasFiltradas = tareas.filter(t => !t.completada);
+      }
+
+      tareasFiltradas.forEach((tarea, index) => {
+        const li = document.createElement("li");
+        li.textContent = tarea.texto;
+        if (tarea.completada) li.classList.add("completada");
+
+        li.onclick = () => alternarEstado(tareas.indexOf(tarea));
+
+        const btnEliminar = document.createElement("button");
+        btnEliminar.textContent = "❌";
+        btnEliminar.onclick = (e) => {
+          e.stopPropagation();
+          eliminarTarea(tareas.indexOf(tarea));
+        };
+
+        li.appendChild(btnEliminar);
+        lista.appendChild(li);
+      });
+    }
+
+    mostrarTareas();
+  </script>
+</body>
+</html>
